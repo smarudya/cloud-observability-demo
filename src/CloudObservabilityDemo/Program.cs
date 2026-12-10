@@ -1,5 +1,6 @@
 using Azure.Monitor.OpenTelemetry.Exporter;
 using CloudObservabilityDemo;
+using CloudObservabilityDemo.Middleware;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using OpenTelemetry.Logs;
@@ -13,7 +14,7 @@ var appInsightsConnectionString = builder.Configuration["APPLICATIONINSIGHTS_CON
 var otlpEndpoint = builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"];
 
 builder.Logging.ClearProviders();
-builder.Logging.AddJsonConsole();
+builder.Logging.AddJsonConsole(options => options.IncludeScopes = true);
 builder.Logging.AddOpenTelemetry(options =>
 {
     options.IncludeFormattedMessage = true;
@@ -75,6 +76,9 @@ builder.Services.AddOpenTelemetry()
     });
 
 var app = builder.Build();
+
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseApiSecurityHeaders();
 
 app.MapHealthChecks("/health", new HealthCheckOptions
 {

@@ -1,0 +1,14 @@
+// Availability SLO burn rate (SLO 99.5%) over a long and a short window.
+// Page when both windows exceed 14.4x (SEV2); see docs/SLO.md.
+let slo = 0.995;
+let budget = 1.0 - slo;
+let burnRate = (window: timespan) {
+    requests
+    | where timestamp > ago(window)
+    | where name !in ("GET /health", "GET /ready")
+    | summarize total = count(), bad = countif(success == false)
+    | extend errorRatio = iff(total == 0, 0.0, todouble(bad) / total)
+    | project lookback = tostring(window), total, bad, burn = round(errorRatio / budget, 2)
+};
+union burnRate(1h), burnRate(5m)
+| extend breach = burn >= 14.4
